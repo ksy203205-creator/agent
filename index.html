@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>노형중학교 발표 도우미</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+  :root {
+    --bg: #0f1626;
+    --bg-2: #141d30;
+    --card: #1b2438;
+    --card-2: #222c42;
+    --line: #2c3851;
+    --text: #e6ebf2;
+    --muted: #94a0b5;
+    --accent: #6fa8dc;
+    --accent-hover: #86b8e4;
+    --accent-press: #5a93c7;
+    --warn: #e5c07b;
+    --danger: #ef6b6b;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: radial-gradient(ellipse at top, var(--bg-2), var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- 헤더 ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px clamp(16px, 3vw, 36px);
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 {
+    font-size: clamp(1.3rem, 2.4vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  header h1 span { color: var(--accent); }
+
+  /* ---------- 레이아웃 ---------- */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+    grid-template-areas:
+      "draw timer"
+      "draw roster";
+    grid-template-rows: auto 1fr;
+    gap: clamp(14px, 2vw, 24px);
+    padding: clamp(14px, 2.5vw, 32px);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: clamp(18px, 2.4vw, 30px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .card h2 {
+    font-size: clamp(1rem, 1.5vw, 1.25rem);
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  #drawCard { grid-area: draw; }
+  #timerCard { grid-area: timer; }
+  #rosterCard { grid-area: roster; }
+
+  @media (max-width: 860px) {
+    main {
+      grid-template-columns: 1fr;
+      grid-template-areas: "draw" "timer" "roster";
+      grid-template-rows: auto;
+    }
+  }
+
+  /* ---------- 버튼 ---------- */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: background-color .18s ease, transform .08s ease, box-shadow .18s ease, color .18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(0.95); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0b1220;
+    font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+    padding: 0.8em 2.4em;
+    box-shadow: 0 6px 20px rgba(111, 168, 220, .25);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); box-shadow: 0 8px 26px rgba(111, 168, 220, .35); }
+  .btn-primary:active:not(:disabled) { background: var(--accent-press); }
+
+  .btn-ghost {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    font-size: 0.95rem;
+    padding: 0.6em 1.1em;
+  }
+  .btn-ghost:hover:not(:disabled) { background: #2b3750; border-color: #3a4866; }
+
+  .btn-time {
+    flex: 1;
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+    padding: 0.75em 0;
+  }
+  .btn-time:hover { background: #2b3750; color: var(--accent-hover); border-color: var(--accent); }
+  .btn-time.active { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+
+  /* ---------- 추첨 ---------- */
+  .stage {
+    flex: 1;
+    min-height: clamp(200px, 32vh, 380px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    overflow: hidden;
+  }
+  #rollName {
+    font-size: clamp(3rem, 9vw, 8rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  #rollName.placeholder { font-size: clamp(1.2rem, 2.4vw, 2rem); font-weight: 500; color: var(--muted); }
+  #rollName.rolling { color: var(--muted); }
+
+  .draw-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px 28px;
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(1rem, 1.5vw, 1.15rem);
+    cursor: pointer;
+    user-select: none;
+  }
+  .check input { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+
+  .picked-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .picked-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .picked-head span { color: var(--muted); font-size: 0.95rem; }
+  #pickedList { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+  .chip {
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  .empty-note { color: #64708a; font-size: 0.95rem; align-self: center; }
+
+  /* ---------- 타이머 ---------- */
+  #timerDisplay {
+    font-size: clamp(4rem, 10vw, 7.5rem);
+    font-weight: 800;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    padding: 12px 0;
+    transition: color .3s ease;
+  }
+  #timerDisplay.warn { color: var(--warn); }
+  #timerDisplay.done { color: var(--danger); animation: blink .6s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0.15; } }
+  .time-buttons, .timer-actions { display: flex; gap: 10px; }
+  .timer-actions button { flex: 1; }
+
+  /* ---------- 명단 ---------- */
+  textarea {
+    width: 100%;
+    flex: 1;
+    min-height: 130px;
+    resize: vertical;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    transition: border-color .18s ease;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .roster-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #countLabel { color: var(--muted); font-size: 0.95rem; }
+  #countLabel b { color: var(--text); font-size: 1.1rem; }
+
+  /* ---------- 팝업 ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 10, 20, 0.82);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .winner-box {
+    text-align: center;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    padding: clamp(32px, 6vw, 72px) clamp(28px, 8vw, 110px);
+    max-width: 92vw;
+    transform: scale(0.7);
+    transition: transform .35s cubic-bezier(.2, 1.4, .4, 1);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+  }
+  .overlay.show .winner-box { transform: scale(1); }
+  .winner-label { color: var(--accent); font-size: clamp(1.1rem, 2.4vw, 1.8rem); font-weight: 600; margin-bottom: 12px; }
+  #winnerName {
+    font-size: clamp(4rem, 16vw, 13rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .winner-hint { color: var(--muted); margin-top: 20px; font-size: clamp(0.9rem, 1.4vw, 1.05rem); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 20px);
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+    z-index: 60;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .shortcut { color: #64708a; font-size: 0.85rem; text-align: center; }
+  kbd {
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-family: inherit;
+    font-size: 0.85em;
+  }
+  @media (max-width: 860px) { .shortcut { display: none; } }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span>노형중학교</span> 발표 도우미</h1>
+    <button class="btn-ghost" id="fullscreenBtn" type="button">⛶ 전체화면</button>
+  </header>
+
+  <main>
+    <!-- 추첨 -->
+    <section class="card" id="drawCard">
+      <h2>🎯 랜덤 발표자 뽑기</h2>
+      <div class="stage">
+        <div id="rollName" class="placeholder">명단을 입력하고 추첨하기를 눌러 주세요</div>
+      </div>
+      <div class="draw-controls">
+        <button class="btn-primary" id="drawBtn" type="button">추첨하기</button>
+        <label class="check">
+          <input type="checkbox" id="excludeChk" checked />
+          이미 뽑힌 사람 제외
+        </label>
+      </div>
+      <div class="picked-wrap">
+        <div class="picked-head">
+          <span id="pickedCount">뽑힌 학생 (0명)</span>
+          <button class="btn-ghost" id="resetPickedBtn" type="button">↺ 뽑힌 목록 초기화</button>
+        </div>
+        <div id="pickedList"></div>
+      </div>
+      <p class="shortcut"><kbd>Space</kbd> 추첨 · <kbd>Esc</kbd> 팝업 닫기</p>
+    </section>
+
+    <!-- 타이머 -->
+    <section class="card" id="timerCard">
+      <h2>⏱ 발표 타이머</h2>
+      <div id="timerDisplay">00:00</div>
+      <div class="time-buttons">
+        <button class="btn-time" data-min="1" type="button">1분</button>
+        <button class="btn-time" data-min="3" type="button">3분</button>
+        <button class="btn-time" data-min="5" type="button">5분</button>
+      </div>
+      <div class="timer-actions">
+        <button class="btn-ghost" id="pauseBtn" type="button" disabled>⏸ 일시정지</button>
+        <button class="btn-ghost" id="resetTimerBtn" type="button">■ 리셋</button>
+      </div>
+    </section>
+
+    <!-- 명단 -->
+    <section class="card" id="rosterCard">
+      <h2>📋 학생 명단</h2>
+      <textarea id="roster" placeholder="예) 김민준, 이서연, 박지호, 최하은&#10;또는 1, 2, 3, 4, 5 …&#10;(쉼표 또는 줄바꿈으로 구분)"></textarea>
+      <div class="roster-foot">
+        <span id="countLabel">총 <b>0</b>명 · 추첨 대상 <b>0</b>명</span>
+        <button class="btn-ghost" id="numberBtn" type="button">번호로 채우기</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="winnerName">
+    <div class="winner-box">
+      <div class="winner-label">🎉 오늘의 발표자</div>
+      <div id="winnerName"></div>
+      <div class="winner-hint">화면을 클릭하거나 Esc를 누르면 닫힙니다</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const rosterEl = $("roster");
+  const rollEl = $("rollName");
+  const drawBtn = $("drawBtn");
+  const excludeChk = $("excludeChk");
+  const pickedListEl = $("pickedList");
+  const pickedCountEl = $("pickedCount");
+  const countLabel = $("countLabel");
+  const overlay = $("overlay");
+  const winnerEl = $("winnerName");
+  const toastEl = $("toast");
+  const timerEl = $("timerDisplay");
+  const pauseBtn = $("pauseBtn");
+
+  // ---------- 저장 (브라우저 저장이 막힌 환경에서도 동작하도록 보호) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  let picked = store.get("nh_picked", []);
+  rosterEl.value = store.get("nh_roster", "");
+  excludeChk.checked = store.get("nh_exclude", true);
+
+  // ---------- 명단 처리 ----------
+  function getRoster() {
+    const seen = new Set();
+    return rosterEl.value
+      .split(/[,，\n]+/)
+      .map((s) => s.trim().replace(/\s+/g, " "))
+      .filter((s) => s && !seen.has(s) && seen.add(s));
+  }
+  function getCandidates() {
+    const all = getRoster();
+    return excludeChk.checked ? all.filter((n) => !picked.includes(n)) : all;
+  }
+  function updateCounts() {
+    const all = getRoster();
+    picked = picked.filter((n) => all.includes(n));
+    countLabel.innerHTML = `총 <b>${all.length}</b>명 · 추첨 대상 <b>${getCandidates().length}</b>명`;
+    renderPicked();
+  }
+  function renderPicked() {
+    pickedCountEl.textContent = `뽑힌 학생 (${picked.length}명)`;
+    pickedListEl.innerHTML = "";
+    if (!picked.length) {
+      const p = document.createElement("span");
+      p.className = "empty-note";
+      p.textContent = "아직 뽑힌 학생이 없습니다";
+      pickedListEl.appendChild(p);
+      return;
+    }
+    picked.forEach((n, i) => {
+      const c = document.createElement("span");
+      c.className = "chip";
+      c.textContent = `${i + 1}. ${n}`;
+      pickedListEl.appendChild(c);
+    });
+  }
+
+  rosterEl.addEventListener("input", () => {
+    store.set("nh_roster", rosterEl.value);
+    updateCounts();
+    store.set("nh_picked", picked);
+  });
+  excludeChk.addEventListener("change", () => { store.set("nh_exclude", excludeChk.checked); updateCounts(); });
+  $("resetPickedBtn").addEventListener("click", () => {
+    picked = [];
+    store.set("nh_picked", picked);
+    updateCounts();
+    showToast("뽑힌 목록을 초기화했습니다");
+  });
+  $("numberBtn").addEventListener("click", () => {
+    const input = prompt("학생 수를 입력하세요 (예: 28)", "28");
+    const n = parseInt(input, 10);
+    if (!n || n < 1 || n > 200) return;
+    rosterEl.value = Array.from({ length: n }, (_, i) => `${i + 1}번`).join(", ");
+    rosterEl.dispatchEvent(new Event("input"));
+  });
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  }
+
+  // ---------- 소리 ----------
+  let audioCtx = null;
+  function ctx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq = 880, dur = 0.15, when = 0, vol = 0.25, type = "sine") {
+    const c = ctx();
+    if (!c) return;
+    const t = c.currentTime + when;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  const tick = () => beep(420, 0.05, 0, 0.12, "triangle");
+  const fanfare = () => { beep(523, 0.14, 0); beep(659, 0.14, 0.12); beep(784, 0.3, 0.24); };
+  const alarm = () => { for (let i = 0; i < 3; i++) beep(988, 0.22, i * 0.35, 0.3, "square"); };
+
+  // ---------- 추첨 ----------
+  let rolling = false;
+  function draw() {
+    if (rolling) return;
+    const all = getRoster();
+    if (!all.length) { showToast("먼저 학생 명단을 입력해 주세요"); rosterEl.focus(); return; }
+    const pool = getCandidates();
+    if (!pool.length) { showToast("모든 학생이 뽑혔습니다. '뽑힌 목록 초기화'를 눌러 주세요"); return; }
+
+    rolling = true;
+    drawBtn.disabled = true;
+    rollEl.classList.remove("placeholder");
+    rollEl.classList.add("rolling");
+
+    const winner = pool[Math.floor(Math.random() * pool.length)];
+    const total = 2000;
+    const start = performance.now();
+    let last = "";
+
+    const step = () => {
+      const elapsed = performance.now() - start;
+      if (elapsed >= total) return finish(winner);
+      let name;
+      do { name = all[Math.floor(Math.random() * all.length)]; } while (all.length > 1 && name === last);
+      last = name;
+      rollEl.textContent = name;
+      tick();
+      // 처음엔 빠르게(약 50ms), 끝으로 갈수록 느려지게(약 300ms)
+      const p = elapsed / total;
+      setTimeout(step, 50 + 250 * p * p);
+    };
+    step();
+  }
+  function finish(winner) {
+    rollEl.textContent = winner;
+    rollEl.classList.remove("rolling");
+    if (!picked.includes(winner)) picked.push(winner);
+    store.set("nh_picked", picked);
+    updateCounts();
+    winnerEl.textContent = winner;
+    overlay.classList.add("show");
+    fanfare();
+    rolling = false;
+    drawBtn.disabled = false;
+  }
+  function closeOverlay() { overlay.classList.remove("show"); }
+
+  drawBtn.addEventListener("click", draw);
+  overlay.addEventListener("click", closeOverlay);
+
+  // ---------- 타이머 ----------
+  let remaining = 0;
+  let endAt = 0;
+  let timerId = null;
+  let paused = false;
+
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  function render() {
+    timerEl.textContent = fmt(remaining);
+    timerEl.classList.toggle("warn", remaining > 0 && remaining <= 10);
+  }
+  function startTimer(min) {
+    ctx(); // 사용자 클릭 시점에 소리 권한 확보
+    clearInterval(timerId);
+    timerEl.classList.remove("done");
+    remaining = min * 60;
+    endAt = Date.now() + remaining * 1000;
+    paused = false;
+    pauseBtn.disabled = false;
+    pauseBtn.textContent = "⏸ 일시정지";
+    document.querySelectorAll(".btn-time").forEach((b) => b.classList.toggle("active", +b.dataset.min === min));
+    render();
+    timerId = setInterval(loop, 200);
+  }
+  function loop() {
+    const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+    if (left !== remaining) { remaining = left; render(); }
+    if (remaining <= 0) {
+      clearInterval(timerId);
+      timerId = null;
+      timerEl.classList.remove("warn");
+      timerEl.classList.add("done");
+      pauseBtn.disabled = true;
+      alarm();
+    }
+  }
+  function togglePause() {
+    if (!remaining) return;
+    if (paused) {
+      endAt = Date.now() + remaining * 1000;
+      timerId = setInterval(loop, 200);
+      pauseBtn.textContent = "⏸ 일시정지";
+    } else {
+      clearInterval(timerId);
+      timerId = null;
+      pauseBtn.textContent = "▶ 계속";
+    }
+    paused = !paused;
+  }
+  function resetTimer() {
+    clearInterval(timerId);
+    timerId = null;
+    remaining = 0;
+    paused = false;
+    timerEl.classList.remove("done", "warn");
+    pauseBtn.disabled = true;
+    pauseBtn.textContent = "⏸ 일시정지";
+    document.querySelectorAll(".btn-time").forEach((b) => b.classList.remove("active"));
+    render();
+  }
+
+  document.querySelectorAll(".btn-time").forEach((b) =>
+    b.addEventListener("click", () => startTimer(+b.dataset.min))
+  );
+  pauseBtn.addEventListener("click", togglePause);
+  $("resetTimerBtn").addEventListener("click", resetTimer);
+
+  // ---------- 전체화면 & 단축키 ----------
+  $("fullscreenBtn").addEventListener("click", () => {
+    try {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    } catch { showToast("이 브라우저에서는 전체화면을 지원하지 않습니다"); }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closeOverlay(); return; }
+    const typing = ["TEXTAREA", "INPUT"].includes(document.activeElement.tagName);
+    if (e.code === "Space" && !typing) {
+      e.preventDefault();
+      if (overlay.classList.contains("show")) closeOverlay();
+      else draw();
+    }
+  });
+
+  updateCounts();
+  render();
+})();
+</script>
+</body>
+</html>
